@@ -16,20 +16,20 @@
 \newcommand{\usi}{\textit{URLSimilarityIndex}}
 
 \title{Replicating and Critiquing PhiUSIIL Phishing URL Detection\\Under Dataset Shift}
-\author{Suyash Pradeep Muley\\Replication and Critique project, Northeastern University\\{\small \today}}
+\author{Suyash Pradeep Muley\\Replication and Critique project, CS6140 Machine Learning\\{\small \today}}
 \date{}
 
 \begin{document}
 \maketitle
 \section{Introduction}
-Phishing URL detectors are usually reported with one accuracy number on one benchmark. Benchmarks are built by joining a phishing feed to a separate list or crawl of legitimate URLs, so the two classes can differ in ways that have nothing to do with phishing. This project replicates and critiques one such benchmark, PhiUSIIL \cite{prasad2024}, which reports 99.24\% accuracy. Two questions guide it:
+Phishing URL detectors are usually reported with one accuracy number on one benchmark. Benchmarks are built by joining a phishing feed to a separate list or crawl of legitimate URLs, so the two classes can differ in ways that have nothing to do with phishing. This project replicates and critiques one such benchmark, PhiUSIIL \cite{prasad2024}, which reports 99.24\% accuracy. The work has two parts. \textbf{Part A} reproduces the paper's results and tests what they depend on. \textbf{Part B} is a transfer study that trains URL-only detectors on one source and tests them on others. Two questions guide it:
 
 \begin{itemize}\itemsep3pt
-\item[\textbf{Q1.}] What does the headline number depend on?
-\item[\textbf{Q2.}] Does a URL-only detector keep its operating point (recall and false-positive rate at a fixed threshold) on other sources?
+\item[\textbf{Q1 (Part A).}] What does the headline number depend on?
+\item[\textbf{Q2 (Part B).}] Does a URL-only detector keep its operating point (recall and false-positive rate at a fixed threshold) on other sources?
 \end{itemize}
 
-\textbf{Main findings.} The number reproduces (within about 0.001) but survives removal of the paper's main feature, so it reflects how the dataset was built. URL-only detectors trained on one source fail on the others, in opposite directions, even with the threshold fixed on source validation data.
+\textbf{Main findings.} I reproduced the reported accuracy within approximately 0.001. However, removing the similarity index barely changed it, which led me to examine how the dataset was constructed. URL-only detectors trained on one source fail on the others, in opposite directions, even when the threshold is fixed on source validation data.
 
 \textbf{Where to find more.} Additional tables and the detailed discussion are in the appendix (page~\pageref{app:start} onward). Code, logs and result files are at \url{https://github.com/SuyashMuley/phiusiil-phishing-replication}.
 
@@ -37,7 +37,7 @@ Phishing URL detectors are usually reported with one accuracy number on one benc
 
 \textbf{PhiUSIIL.} 235,795 URLs (134,850 legitimate, 100,945 phishing) with page-content features. Phase 1 computes a character-match similarity index (USI, 0--100) against Open PageRank's top-10M list; phase 2 runs three incremental learners (BernoulliNB, PassiveAggressive, SGD) and combines them by voting into Low/Best/HighSecurity profiles.
 
-\textbf{Evaluation terms.} \emph{Prequential} evaluation predicts each record, then updates the model on it. \emph{Recall} is the share of phishing detected and \emph{FPR} the share of legitimate URLs flagged; the \emph{threshold} is the score above which a URL is flagged, here fixed at 95\% recall on source validation data and never retuned on the target. \emph{Domain-disjoint} splits keep every registered domain (eTLD+1) in one split only.
+\textbf{Evaluation terms.} \emph{Prequential} evaluation predicts each record, then updates the model on it. \emph{Recall} is the share of phishing detected and \emph{FPR} the share of legitimate URLs flagged; the \emph{threshold} is the score above which a URL is flagged. I choose it on source validation data so that 95\% of validation phishing URLs are detected, then apply that same cutoff unchanged to every target. The 95\% is therefore a property of the source validation data only; recall on a target can be, and often is, far lower or higher. \emph{Domain-disjoint} splits keep every registered domain (eTLD+1) in one split only.
 
 \textbf{Technologies and methods.}
 \begin{itemize}\itemsep1pt
@@ -50,10 +50,10 @@ Phishing URL detectors are usually reported with one accuracy number on one benc
 
 \textbf{Other sources} (Appendix Table~\ref{tab:data}): GramBeddings \cite{gram} (800k, 2019--21), PhreshPhish \cite{dalton2025} (666k, 2024--25), and a PhishTank snapshot (phishing only, so recall only); 100k balanced samples of the first two are used.
 
-\textbf{Related work} (abstract-level numbers). Ahamed et al.\ \cite{ahamed2026}: 0.996--0.998 clean accuracy on PhiUSIIL falling to 0.73--0.87 on an external test. Misiek and Hyla \cite{misiek2026}: 77.8\% average accuracy across three datasets. Rashid et al.\ \cite{rashid2024}: domain adaptation improves cross-dataset F1 by about 0.06. Rahman et al.\ \cite{rahman2026}: two PhiUSIIL features reach 99.63\%. Arp et al.\ \cite{arp2022}: sampling bias and spurious correlation as common pitfalls.
+\textbf{Related work} (results as reported in the respective abstracts). Ahamed et al.\ \cite{ahamed2026}: 0.996--0.998 clean accuracy on PhiUSIIL falling to 0.73--0.87 on an external test. Misiek and Hyla \cite{misiek2026}: 77.8\% average accuracy across three datasets. Rashid et al.\ \cite{rashid2024}: domain adaptation improves cross-dataset F1 by about 0.06. Rahman et al.\ \cite{rahman2026}: two PhiUSIIL features reach 99.63\%. Arp et al.\ \cite{arp2022}: sampling bias and spurious correlation as common pitfalls.
 
 \section{Reproduction (what I did)}\label{sec:parta}
-I followed the paper's protocol: initialize on the first record, then predict and \texttt{partial\_fit} each later record, with the published hyperparameters; feature selection by tree importance then the top 85\% by mutual information (43 of 50 features); three voting profiles with legitimate as the positive class. The paper does not state row order, so I report file order and four shuffled orders. I reproduced its Tables 3, 5, 6 and 7. Deviations: scikit-learn models stand in for LightGBM/XGBoost; mutual information on a 30,000-row subsample. BestSecurity accuracy is 0.9934 (file order) and 0.9915 (sd 0.0002, shuffled) against 0.9924 published, with the same profile ranking (Table~\ref{tab:t5}); the pre-training experiment matches to a mean gap of 0.0004--0.0005. Error cells differ by a few hundred rows, which I did not investigate. Full tables and details are in the appendix.
+I followed the paper's protocol: initialize on the first record, then predict and \texttt{partial\_fit} each later record, with the published hyperparameters; feature selection by tree importance then the top 85\% by mutual information (43 of 50 features); three voting profiles with legitimate as the positive class. The paper does not state row order, so I report file order and four shuffled orders. I reproduced the paper's Tables 3, 5, 6 and 7. Deviations: scikit-learn models stand in for LightGBM/XGBoost; mutual information on a 30,000-row subsample. BestSecurity accuracy is 0.9934 (file order) and 0.9915 (sd 0.0002, shuffled) against 0.9924 published, with the same profile ranking (Table~\ref{tab:t5}); the pre-training experiment matches to a mean gap of 0.0004--0.0005. Confusion matrix counts differ by a few hundred rows, which I did not investigate. Full tables and details are in the appendix.
 
 \begin{table}[H]
 \centering
@@ -68,17 +68,17 @@ The checkpoint feedback (11/20) was: ``Good clarification of shortcut vs label l
 \item \textbf{Transfer study as main contribution:} added PhreshPhish as a third independent source (plus PhishTank for recall), and extended the full pipeline to it with matched pool size (11,666), class mix (50\% phishing), domain-disjoint splits, five seeds and five models.
 \item \textbf{Thresholds fixed from source validation:} every target number uses the threshold at 95\% recall on source validation; oracle target-tuned FPR is shown as a diagnostic only.
 \item \textbf{Explain source/URL-type differences:} URL-type slices (homepage/deep), a source profile, a within-class source discriminator with permutation importance, a canonical-URL test, and score plots.
-\item \textbf{``A larger dataset alone won't resolve those'':} I tested a related question with a combined-source (diversity) experiment. I \emph{did not} rerun on the full 800,000-row GramBeddings (descoped), so the larger-sample claim is an argument from the measurements, not a measurement.
+\item \textbf{``A larger dataset alone won't resolve those'':} I tested a related question with a combined-source (diversity) experiment. I \emph{did not} rerun on the full 800,000-row GramBeddings (not completed), so the larger-sample claim is an argument from the measurements, not a measurement.
 \end{itemize}
 
 \section{Observations}
 
-\textbf{The similarity index is a construction shortcut, not label leakage.} It uses no labels, but the legitimate class was drawn from the list it is matched against, so all 134,850 legitimate URLs score exactly 100; flagging every URL that scores below 100 as phishing gives accuracy 0.9967. Removing the index changes BestSecurity accuracy by 0.0001; removing both index and page content leaves 0.9870 from URL columns alone; HistGB without the index has AUROC 1.0000. URL form (all legitimate URLs are \texttt{https://www.} homepages, rule accuracy 0.9956) and page content (83.4\% of phishing pages have no images vs.\ 1.0\% of legitimate) separate the classes redundantly.
+\textbf{The similarity index looks like a dataset construction shortcut rather than label leakage.} Based on my experiments I consider it a shortcut, since the feature is computed from the URL without using class labels. However, the legitimate class was drawn from the list it is matched against, so all 134,850 legitimate URLs score exactly 100; flagging every URL that scores below 100 as phishing gives accuracy 0.9967. Removing the index changes BestSecurity accuracy by 0.0001; removing both index and page content leaves 0.9870 from URL columns alone; HistGB without the index has AUROC 1.0000. URL form (all legitimate URLs are \texttt{https://www.} homepages, rule accuracy 0.9956) and page content (83.4\% of phishing pages have no images vs.\ 1.0\% of legitimate) separate the classes redundantly.
 
 \textbf{The sources differ.} The three sources differ in URL form and can be told apart from the URL alone; Section~\ref{sec:why} gives the evidence.
 
 \section{Results: URL-only transfer}\label{sec:partb}
-Part B uses 22 URL-only lexical features, never the index or page content. In-source the fixed threshold works (recall 0.93--0.98). Across sources it does not, in opposite directions (Table~\ref{tab:main}, Figure~\ref{fig:op}): trained on PhiUSIIL, HistGB keeps recall but flags most legitimate URLs on GramBeddings (FPR 0.81) and PhreshPhish (0.73); trained on GramBeddings it misses about half of PhiUSIIL phishing (recall 0.53, FPR 0.00); trained on PhreshPhish it flags every PhiUSIIL URL (FPR 1.00, AUROC 0.49). Oracle FPR is 0.70--1.00 on every cross-source pair, so the ranking, not only the threshold, fails to transfer. Recall and FPR agree across five models; pair-level AUROC does not, so I lead with recall and FPR. PhishTank recall is 0.84--0.96 while FPR elsewhere reaches 1.00, so phishing-only recall is not a detection metric.
+Part B uses 22 URL-only lexical features, never the index or page content. In-source the fixed threshold works (recall 0.93--0.98). Across sources it does not, in opposite directions (Table~\ref{tab:main}, Figure~\ref{fig:op}): trained on PhiUSIIL, HistGB keeps recall but flags most legitimate URLs on GramBeddings (FPR 0.81) and PhreshPhish (0.73); trained on GramBeddings it misses about half of PhiUSIIL phishing (recall 0.53, FPR 0.00); trained on PhreshPhish it flags every PhiUSIIL URL (FPR 1.00, AUROC 0.49). Oracle FPR is 0.70--1.00 on every cross-source pair, so the ranking, not only the threshold, fails to transfer. I noticed similar recall and FPR patterns across all five models, although their pair-level AUROC values varied. Therefore, I focus on recall and FPR when comparing results. For HistGB, PhishTank recall is 0.84--0.96 (other models range from 0.68 to 0.97; Appendix Table~\ref{tab:phishtank}) while FPR on other sources reaches 1.00, so phishing-only recall is not a detection metric.
 
 \begin{table}[t]
 \centering
@@ -96,22 +96,22 @@ Part B uses 22 URL-only lexical features, never the index or page content. In-so
 \textbf{Pooling sources} (half from each of two sources, same total size; Appendix Table~\ref{tab:comb}): pooled FPR was below the worse single-source model in 30 of 30 cells but below both in 9; pooled AUROC beat both in 15 of 30, never with PhiUSIIL held out; no pooled model had a transferable operating point (recall 0.55--0.95, FPR 0.00--0.96).
 
 \section{Why transfer fails}\label{sec:why}
-The failures above point to differences between the sources, not to a weakness of one model. Four pieces of evidence:
+Since the transfer problem appeared across multiple models, I wanted to understand whether differences between the datasets could explain it. I investigated four possible explanations:
 
 \textbf{1. The sources differ in URL form.} In PhiUSIIL every legitimate URL is a bare \texttt{https://www.} homepage; in PhreshPhish and GramBeddings most legitimate URLs are deep links. Even among homepages, the share ending in ``/'' is 0\%, 53\% and 100\% (Appendix Table~\ref{tab:profile}).
 
 \textbf{2. The source can be recovered from the URL alone, within a class.} A classifier separates PhiUSIIL legitimate URLs from the others almost perfectly (AUROC 0.99--1.00) and every phishing pair except PhreshPhish vs.\ PhishTank (0.71, consistent with PhreshPhish drawing on PhishTank). Formatting features (scheme, \texttt{www}, trailing slash) carry 82\% of this signal on homepages and 32\% on deep URLs, where path and host structure dominate (Appendix Tables~\ref{tab:discr} and~\ref{tab:imp}).
 
-\textbf{3. Cleaning the URLs does not fix it.} On canonical URLs (lowercase, no scheme, no leading \texttt{www.}, no trailing slash) in-source AUROC falls (PhiUSIIL HistGB 0.997 to 0.847), cross-source AUROC falls for four of five models, and HistGB cross-source FPR rises from 0.55 to 0.74 (Appendix Table~\ref{tab:canon}). Differences in host, path and hosting mix remain.
+\textbf{3. URL normalization does not resolve the transfer problem.} On canonical URLs (lowercase, no scheme, no leading \texttt{www.}, no trailing slash) in-source AUROC falls (PhiUSIIL HistGB 0.997 to 0.847), cross-source AUROC falls for four of five models, and HistGB cross-source FPR rises from 0.55 to 0.74 (Appendix Table~\ref{tab:canon}). Differences in host, path and hosting mix remain.
 
 \textbf{4. The score plots explain the opposite directions} (Appendix Figure~\ref{fig:scores}). The PhiUSIIL-trained model scores almost every outside URL near 1, so the threshold flags everything. GramBeddings-trained models score PhiUSIIL legitimate URLs, and many phishing URLs, near 0, so recall drops while FPR stays low.
 
 \textbf{Would more data help?} The differences look like properties of how each source was assembled, so a larger sample of the same source would likely reproduce its form. This is an argument from the measurements, not a tested result: the full 800,000-row GramBeddings run was not done. Source is also confounded with collection period and hosting mix, so these measurements do not identify one cause.
 
 \section{Limitations and conclusion}
-Pools are small (11,666) and domain-disjoint splits uneven, so single-seed numbers are noisy (five-seed means shown); removing seen domains also removes hosting-platform phishing; only 22 lexical features; source, period and hosting mix are confounded and GramBeddings/PhreshPhish provenance is partly undocumented; 100k samples rather than full datasets (the 800k run was descoped); PhishTank gives recall only; one pooling ratio; related-work numbers are abstract-level.
+The training pools are relatively small (11,666 rows) and domain-disjoint splits are uneven, so single-seed numbers are noisy (five-seed means shown); removing seen domains also removes hosting-platform phishing; only 22 lexical features; source, period and hosting mix are confounded and GramBeddings/PhreshPhish provenance is partly undocumented; 100k samples rather than full datasets (I did not complete the full 800,000-row experiment); PhishTank gives recall only; one pooling ratio; related-work numbers are taken from the respective abstracts.
 
-\textbf{Conclusion.} The 99\% reproduces but reflects how the dataset was built, not detection of phishing. A URL-only detector does not carry a fixed-threshold operating point across sources, pooling two sources does not fix it, and normalizing URL form does not either. Future work should report fixed-threshold recall \emph{and} FPR on an independently collected source with legitimate URLs of the same kind.
+\textbf{Conclusion.} Although I reproduced the reported accuracy of approximately 99\%, my experiments provide strong evidence that much of this performance comes from shortcuts in how the dataset was built (the similarity index, URL form and page content), and a URL-only detector does not carry its operating point to other sources. They do not show that the model learned nothing relevant to phishing. A URL-only detector does not carry a fixed-threshold operating point across sources, pooling two sources does not fix it, and normalizing URL form does not either. Future work should report fixed-threshold recall \emph{and} FPR on an independently collected source with legitimate URLs of the same kind.
 
 \begin{thebibliography}{9}\small
 \bibitem{prasad2024} A.~Prasad and S.~Chandra. PhiUSIIL: A diverse security profile empowered phishing URL detection framework based on similarity index and incremental learning. \emph{Computers \& Security}, 136, 2024. doi:10.1016/j.cose.2023.103545.
@@ -159,7 +159,7 @@ Pools are small (11,666) and domain-disjoint splits uneven, so single-seed numbe
 
 \textbf{A.6 Provenance.} GramBeddings documentation states a custom crawler and manual filter for legitimate URLs but not the phishing source, crawl seeds, whether legitimate URLs are homepages, or preprocessing. PhishTank overlap: 4.3\% of PhreshPhish phishing URLs are in my snapshot; 55\% of PhreshPhish phishing rows share a registered domain with PhiUSIIL, mostly through hosting platforms.
 
-\textbf{A.7 Full limitations.} (1) Pools are small because the homepage-only variant is small; a few hosting domains (\texttt{gitbook.io}, \texttt{webflow.io}) hold 2--3\% of a pool each, and validation phishing share ranged 0.35--0.57 across seeds. (2) Removing seen domains also removes hosting-platform phishing. (3) Only 22 lexical features. (4) Source, period and hosting mix are confounded. (5) 100,000-row samples. (6) PhishTank offers only recall. (7) Headline table uses HistGB; recall/FPR pattern agrees across five models, pair AUROC does not. (8) Related-work numbers are abstract-level. (9) One mixing ratio at matched total size.
+\textbf{A.7 Full limitations.} (1) The training pools are relatively small because the homepage-only variant is small; a few hosting domains (\texttt{gitbook.io}, \texttt{webflow.io}) hold 2--3\% of a pool each, and validation phishing share ranged 0.35--0.57 across seeds. (2) Removing seen domains also removes hosting-platform phishing. (3) Only 22 lexical features. (4) Source, period and hosting mix are confounded. (5) 100,000-row samples. (6) PhishTank offers only recall. (7) Headline table uses HistGB; recall/FPR pattern agrees across five models, pair AUROC does not. (8) Related-work numbers are abstract-level. (9) One mixing ratio at matched total size.
 
 \section{Data sources and URL form}
 \begin{table}[H]
@@ -193,7 +193,7 @@ PhishTank snapshot & 76,451 phishing only & 2026-10-01 & Online-valid feed file;
 \section{Part A additional tables}
 \begin{table}[H]
 \centering
-\caption{Paper's Table 6, file order: confusion counts, ours / paper.}
+\caption{Paper's Table 6, file order: confusion matrix counts, mine / paper.}
 \input{tables/partA_table6}
 \end{table}
 \begin{table}[H]
@@ -228,6 +228,7 @@ PhishTank snapshot & 76,451 phishing only & 2026-10-01 & Online-valid feed file;
 \begin{table}[H]
 \centering
 \caption{Recall on PhishTank (phishing only) at the validation-fixed threshold.}
+\label{tab:phishtank}
 \input{tables/phishtank_recall}
 \end{table}
 \begin{table}[H]

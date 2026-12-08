@@ -32,25 +32,25 @@ for p in ["LowSecurity", "BestSecurity", "HighSecurity"]:
     for m in ("accuracy", "F1", "MCC"):
         r = t5[(t5.profile == p) & (t5.metric == m)].iloc[0]
         rows.append([p if m == "accuracy" else "", m, f"{float(r['ours, file order']):.4f}", r["ours, shuffled (4 runs)"], f"{float(r['paper']):.4f}"])
-emit("partA_table5", ["Profile", "Metric", "Ours, file order", "Ours, shuffled (4 runs)", "Paper"], rows, "llrrr", rule_after=(2, 5))
+emit("partA_table5", ["Profile", "Metric", "My run, file order", "My run, shuffled (4 runs)", "Paper"], rows, "llrrr", rule_after=(2, 5))
 
 t6 = pd.read_csv(R + "final_partA_table6.csv")
 rows = []
 for p in ["LowSecurity", "BestSecurity", "HighSecurity"]:
     g = t6[t6.profile == p].set_index("cell")
     rows.append([p] + [f"{g.loc[c, 'ours, file order']} / {g.loc[c, 'paper']}" for c in ("TP", "TN", "FP", "FN")])
-emit("partA_table6", ["Profile", "TP (ours / paper)", "TN", "FP", "FN"], rows, "lrrrr")
+emit("partA_table6", ["Profile", "TP (mine / paper)", "TN", "FP", "FN"], rows, "lrrrr")
 
 ab = pd.read_csv(R + "final_partA_ablation.csv")
 emit("partA_ablation", ["Features", "Features kept", "Accuracy, file order", "Accuracy, shuffled", "F1, shuffled", "FP / FN (shuffled mean)"],
      [[r["features"], r["n features after selection"], f"{r['accuracy, file order']:.4f}", r["accuracy, shuffled (4 runs)"], r["F1, shuffled"], r["FP / FN (shuffled mean)"]] for _, r in ab.iterrows()], "lrrrrr")
 
 t7 = pd.read_csv(R + "final_partA_table7.csv")
-emit("partA_table7", ["Pre-train", "Paper", "Ours, sequential", "Ours, random"],
+emit("partA_table7", ["Pre-train", "Paper", "My run, sequential", "My run, random"],
      [[r["pre-train share"], f"{r['paper accuracy']:.5f}", f"{r['ours, sequential split']:.5f}", f"{r['ours, random split']:.5f}"] for _, r in t7.iterrows()], "lrrr")
 
 t3 = pd.read_csv(R + "final_partA_table3.csv")
-emit("partA_table3", ["Model", "Paper accuracy", "Ours, 43 selected features", "Ours, 21 URL-only features"],
+emit("partA_table3", ["Model", "Paper accuracy", "My run, 43 selected features", "My run, 21 URL-only features"],
      [[r["model"], "not in paper" if pd.isna(r["paper accuracy"]) else f"{r['paper accuracy']:.5f}", r["accuracy, selected (43)"], r["accuracy, URL-only (21)"]] for _, r in t3.iterrows()], "lrrr")
 
 # ---- Shortcut ablation (script 06), mean over 3 seeds

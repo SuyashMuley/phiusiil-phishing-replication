@@ -22,14 +22,14 @@
 \begin{document}
 \maketitle
 \section{Introduction}
-Phishing URL detectors are usually reported with one accuracy number on one benchmark. Benchmarks are built by joining a phishing feed to a separate list or crawl of legitimate URLs, so the two classes can differ in ways that have nothing to do with phishing. This project replicates and critiques one such benchmark, PhiUSIIL \cite{prasad2024}, which reports 99.24\% accuracy. The work has two parts. \textbf{Part A} reproduces the paper's results and tests what they depend on. \textbf{Part B} is a transfer study that trains URL-only detectors on one source and tests them on others. Two questions guide it:
+Phishing URL detectors are usually reported with one accuracy number on one benchmark. Benchmarks are built by joining a phishing feed to a separate list or crawl of legitimate URLs, so the two classes can differ in ways that have nothing to do with phishing. This project replicates and critiques one such benchmark, PhiUSIIL \cite{prasad2024}, which reports 99.24\% accuracy. The work has two parts. \textbf{Part A} replicates the paper's results and tests what they depend on. \textbf{Part B} is a transfer study that trains URL-only detectors on one source and tests them on others. Two questions guide it:
 
 \begin{itemize}\itemsep3pt
 \item[\textbf{Q1 (Part A).}] What does the headline number depend on?
 \item[\textbf{Q2 (Part B).}] Does a URL-only detector keep its operating point (recall and false-positive rate at a fixed threshold) on other sources?
 \end{itemize}
 
-\textbf{Main findings.} I reproduced the reported accuracy within approximately 0.001. However, removing the similarity index barely changed it, which led me to examine how the dataset was constructed. URL-only detectors trained on one source fail on the others, in opposite directions, even when the threshold is fixed on source validation data.
+\textbf{Main findings.} I replicated the reported accuracy within approximately 0.001. However, removing the similarity index barely changed it, which led me to examine how the dataset was constructed. URL-only detectors trained on one source fail on the others, in opposite directions, even when the threshold is fixed on source validation data.
 
 \textbf{Where to find more.} Additional tables and the detailed discussion are in the appendix (page~\pageref{app:start} onward). Code, logs and result files are at \url{https://github.com/SuyashMuley/phiusiil-phishing-replication}.
 
@@ -52,12 +52,12 @@ Phishing URL detectors are usually reported with one accuracy number on one benc
 
 \textbf{Related work} (results as reported in the respective abstracts). Ahamed et al.\ \cite{ahamed2026}: 0.996--0.998 clean accuracy on PhiUSIIL falling to 0.73--0.87 on an external test. Misiek and Hyla \cite{misiek2026}: 77.8\% average accuracy across three datasets. Rashid et al.\ \cite{rashid2024}: domain adaptation improves cross-dataset F1 by about 0.06. Rahman et al.\ \cite{rahman2026}: two PhiUSIIL features reach 99.63\%. Arp et al.\ \cite{arp2022}: sampling bias and spurious correlation as common pitfalls.
 
-\section{Reproduction (what I did)}\label{sec:parta}
-I followed the paper's protocol: initialize on the first record, then predict and \texttt{partial\_fit} each later record, with the published hyperparameters; feature selection by tree importance then the top 85\% by mutual information (43 of 50 features); three voting profiles with legitimate as the positive class. The paper does not state row order, so I report file order and four shuffled orders. I reproduced the paper's Tables 3, 5, 6 and 7. Deviations: scikit-learn models stand in for LightGBM/XGBoost; mutual information on a 30,000-row subsample. BestSecurity accuracy is 0.9934 (file order) and 0.9915 (sd 0.0002, shuffled) against 0.9924 published, with the same profile ranking (Table~\ref{tab:t5}); the pre-training experiment matches to a mean gap of 0.0004--0.0005. Confusion matrix counts differ by a few hundred rows, which I did not investigate. Full tables and details are in the appendix.
+\section{Replication (what I did)}\label{sec:parta}
+I followed the paper's protocol: initialize on the first record, then predict and \texttt{partial\_fit} each later record, with the published hyperparameters; feature selection by tree importance then the top 85\% by mutual information (43 of 50 features); three voting profiles with legitimate as the positive class. The paper does not state row order, so I report file order and four shuffled orders. I replicated the paper's Tables 3, 5, 6 and 7. Deviations: scikit-learn models stand in for LightGBM/XGBoost; mutual information on a 30,000-row subsample. BestSecurity accuracy is 0.9934 (file order) and 0.9915 (sd 0.0002, shuffled) against 0.9924 published, with the same profile ranking (Table~\ref{tab:t5}); the pre-training experiment matches to a mean gap of 0.0004--0.0005. Confusion matrix counts differ by a few hundred rows, which I did not investigate. Full tables and details are in the appendix.
 
 \begin{table}[H]
 \centering
-\caption{Paper's Table 5 reproduced (accuracy, F1, MCC; legitimate positive). Mean (sd) over four shuffled orders.}
+\caption{Paper's Table 5 replicated (accuracy, F1, MCC; legitimate positive). Mean (sd) over four shuffled orders.}
 \label{tab:t5}
 \input{tables/partA_table5}
 \end{table}
@@ -111,7 +111,7 @@ Since the transfer problem appeared across multiple models, I wanted to understa
 \section{Limitations and conclusion}
 The training pools are relatively small (11,666 rows) and domain-disjoint splits are uneven, so single-seed numbers are noisy (five-seed means shown); removing seen domains also removes hosting-platform phishing; only 22 lexical features; source, period and hosting mix are confounded and GramBeddings/PhreshPhish provenance is partly undocumented; 100k samples rather than full datasets (I did not complete the full 800,000-row experiment); PhishTank gives recall only; one pooling ratio; related-work numbers are taken from the respective abstracts.
 
-\textbf{Conclusion.} Although I reproduced the reported accuracy of approximately 99\%, my experiments provide strong evidence that much of this performance comes from shortcuts in how the dataset was built (the similarity index, URL form and page content), and a URL-only detector does not carry its operating point to other sources. They do not show that the model learned nothing relevant to phishing. A URL-only detector does not carry a fixed-threshold operating point across sources, pooling two sources does not fix it, and normalizing URL form does not either. Future work should report fixed-threshold recall \emph{and} FPR on an independently collected source with legitimate URLs of the same kind.
+\textbf{Conclusion.} Although I replicated the reported accuracy of approximately 99\%, my experiments provide strong evidence that much of this performance comes from shortcuts in how the dataset was built (the similarity index, URL form and page content), and a URL-only detector does not carry its operating point to other sources. They do not show that the model learned nothing relevant to phishing. A URL-only detector does not carry a fixed-threshold operating point across sources, pooling two sources does not fix it, and normalizing URL form does not either. Future work should report fixed-threshold recall \emph{and} FPR on an independently collected source with legitimate URLs of the same kind.
 
 \begin{thebibliography}{9}\small
 \bibitem{prasad2024} A.~Prasad and S.~Chandra. PhiUSIIL: A diverse security profile empowered phishing URL detection framework based on similarity index and incremental learning. \emph{Computers \& Security}, 136, 2024. doi:10.1016/j.cose.2023.103545.
@@ -147,7 +147,7 @@ The training pools are relatively small (11,666 rows) and domain-disjoint splits
 \input{tables/canonical}
 \end{table}
 \section{Extended discussion}\label{app:ext}
-\textbf{A.1 Claims of the paper that this study can test.} (i) The paper concludes it ``outperforms the existing state-of-the-art models'' from its Table 8, which sets 0.9924 and 0.9979 beside ten earlier studies, each on its own dataset of 3,000 to 100,000 URLs; accuracy on different datasets is not like-for-like. (ii) It says the dataset ``enhances model generalization'' but reports no test on another source; Part B supplies one. (iii) It says its Table 7 shows ``a direct correlation between the dataset size and the model's performance''; in my reproduction this holds for the sequential split but not the random split. Its batch baselines (e.g.\ random forest 0.99982) exceed the incremental ensemble (0.99239), so the framework's case rests on adaptability, not accuracy.
+\textbf{A.1 Claims of the paper that this study can test.} (i) The paper concludes it ``outperforms the existing state-of-the-art models'' from its Table 8, which sets 0.9924 and 0.9979 beside ten earlier studies, each on its own dataset of 3,000 to 100,000 URLs; accuracy on different datasets is not like-for-like. (ii) It says the dataset ``enhances model generalization'' but reports no test on another source; Part B supplies one. (iii) It says its Table 7 shows ``a direct correlation between the dataset size and the model's performance''; in my replication this holds for the sequential split but not the random split. Its batch baselines (e.g.\ random forest 0.99982) exceed the incremental ensemble (0.99239), so the framework's case rests on adaptability, not accuracy.
 
 \textbf{A.2 Part A details.} LowSecurity varies with row order (sd 0.012) because it depends on how quickly the least confident learner catches up. BestSecurity false positives are 1,208 in file order and 1,564 shuffled against 1,539 published; false negatives are higher than published (447 against 256); not investigated. Removing page content while keeping the index (0.9726) is worse than removing both (0.9870); not investigated. The batch baselines agree for incremental-type models (BernoulliNB 0.988 vs.\ 0.986) and are near 1.000 for tree ensembles.
 
